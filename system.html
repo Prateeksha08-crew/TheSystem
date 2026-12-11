@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>THE SYSTEM – 30 Day Transformation</title>
+<meta name="claude:search" content="A Solo Leveling inspired 30-day self-improvement tracker. Shows a daily timeline of quests from waking up to sleep (workout, study blocks, nap, skincare, meals), gives XP, levels, rank and stats, and reminds you at each quest time while the page is open. Dark blue game-style look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#070b16;--card:#0f1730;--line:#233463;--txt:#e6ecff;--mut:#8b9ac7;--acc:#4da3ff;--acc2:#8b5cf6;--ok:#34d399;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070b16}}
+:root[data-theme="dark"]{--bg:#070b16}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:14px;letter-spacing:3px;color:var(--acc);margin:4px 0 10px;text-align:center;text-shadow:0 0 12px var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 0 18px rgba(77,163,255,.08)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rank{font-size:32px;font-weight:800;color:var(--acc2);text-shadow:0 0 14px var(--acc2)}
+.bar{height:10px;background:#0a1124;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s}
+.mut{color:var(--mut);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:8px}
+.stats div{background:#0a1124;border:1px solid var(--line);border-radius:8px;padding:6px 2px;font-size:11px;color:var(--mut)}
+.stats b{display:block;font-size:17px;color:var(--txt)}
+.q{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#0a1124;cursor:pointer}
+.q.done{opacity:.55;border-color:var(--ok)}
+.q.done .t{text-decoration:line-through}
+.q.now{border-color:var(--acc);box-shadow:0 0 12px rgba(77,163,255,.4)}
+.time{font-size:12px;color:var(--acc);min-width:54px;font-weight:700}
+.t{flex:1;font-size:14px}.t small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.xp{font-size:11px;color:var(--acc2);font-weight:700}
+.chk{width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:14px;color:#000}
+.done .chk{background:var(--ok);border-color:var(--ok)}
+button{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:700;font-size:13px}
+button.g{background:#0a1124;border:1px solid var(--line);color:var(--mut)}
+#toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);max-width:536px;margin:0 auto;background:#0b1430;border:1px solid var(--acc);border-radius:10px;padding:12px;font-size:13px;box-shadow:0 0 20px var(--acc);transform:translateY(-140%);transition:transform .4s;z-index:20}
+#toast.show{transform:none}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:8px}
+.days i{height:14px;border-radius:3px;background:#0a1124;border:1px solid var(--line)}
+.days i.ok{background:var(--ok);border-color:var(--ok)}.days i.cur{border-color:var(--acc)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}summary{font-weight:700;color:var(--acc);font-size:15px}details p,details li{font-size:13px;color:var(--txt);line-height:1.5}details ul{padding-left:18px;margin:6px 0}details b{color:var(--acc2)}</style>
+</head>
+<body>
+<div id="toast"></div>
+<h1>[ THE SYSTEM ]</h1>
+<div class="card">
+  <div class="row"><div><div class="mut">PLAYER</div><div style="font-size:18px;font-weight:700">Level <span id="lvl">1</span></div><div class="mut" id="ttl" style="color:var(--acc)"></div></div><div class="rank" id="rank">E</div></div>
+  <div class="bar"><i id="xpb"></i></div>
+  <div class="mut"><span id="xpt"></span></div>
+  <div class="stats">
+    <div>STR<b id="s_str">0</b></div><div>INT<b id="s_int">0</b></div><div>VIT<b id="s_vit">0</b></div><div>CHA<b id="s_cha">0</b></div>
+  </div>
+</div>
+<div class="card">
+  <div class="row"><b id="dayt">Day 1 / 30</b><span class="mut" id="strk"></span></div>
+  <div class="days" id="days"></div>
+</div>
+<div class="row" style="margin-bottom:10px">
+  <button id="nbtn">🔔 Enable alerts</button>
+  <button class="g" id="rst">Restart</button>
+</div>
+<div class="mut" style="margin-bottom:10px">Tap a quest to complete it. Alerts ring at each quest time while this page is open (keep the tab open or add it to your home screen).</div>
+<div id="list"></div>
+<div class="card" style="text-align:center"><b style="color:var(--acc)">⏱ SET TIMER</b>
+<div id="tm" style="font-size:44px;font-weight:800;margin:6px 0;color:var(--acc2);text-shadow:0 0 14px var(--acc2)">00:00</div>
+<div class="row" style="justify-content:center;flex-wrap:wrap"><button onclick="tstart(30)">30s plank</button><button onclick="tstart(45)">45s rest</button><button onclick="tstart(60)">60s plank</button><button onclick="tstart(120)">2 min posture</button><button class="g" onclick="tstart(0)">Stop</button></div></div>
+<div id="dg"></div><div id="bq"></div>
+<div class="card" id="plog"><b style="color:var(--acc)">📈 Progress log</b>
+<div class="mut" style="margin:4px 0 8px">Log once a week (same time, morning, before eating).</div>
+<div class="row"><input id="pw" type="number" step="0.1" placeholder="Weight kg" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0a1124;color:var(--txt)"><input id="pc" type="number" step="0.1" placeholder="Waist cm" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0a1124;color:var(--txt)"><button id="pb">Save</button></div>
+<div id="pl" style="margin-top:8px;font-size:13px"></div></div>
+<h1 style="margin-top:18px">[ TRAINING GUIDES ]</h1>
+<details><summary>🍽 Meal plan</summary>
+<ul><li><b>Breakfast:</b> 2–3 eggs + oats or 2 slices whole wheat toast + a banana. Or poha/upma + curd.</li>
+<li><b>Lunch:</b> Dal, chicken, paneer or fish + 1 roti or a small bowl of rice + lots of veggies + salad.</li>
+<li><b>Snack (4 PM):</b> Fruit, roasted chana, or a handful of nuts.</li>
+<li><b>Dinner (7:30 PM):</b> Light: eggs, paneer, chicken or dal + sautéed veggies or soup. Nothing after.</li></ul>
+<p><b>Rules:</b> 2.5–3L water · no soda, juice or sweets on weekdays · one cheat meal a week, not a cheat day · eat slowly, stop at 80% full · protein at every meal. Don’t starve yourself, it ruins energy and study focus.</p></details>
+<details><summary>💪 Workout plan (4 weeks)</summary>
+<p><b>Mon–Sat, 35 min.</b> Warm up 5 min first (arm circles, high knees). Rest 45s between sets. Sunday: walk + stretch only.</p>
+<ul><li><b>Week 1:</b> Pushups 3×8 · Squats 3×12 · Lunges 3×10 · Plank 3×30s · Jumping jacks 3×30</li>
+<li><b>Week 2:</b> Pushups 3×10 · Squats 3×15 · Lunges 3×12 · Plank 3×40s · Mountain climbers 3×30s</li>
+<li><b>Week 3:</b> Pushups 4×10 · Squats 4×15 · Lunges 4×12 · Plank 3×50s · Burpees 3×8</li>
+<li><b>Week 4:</b> Pushups 4×12 · Squats 4×20 · Lunges 4×14 · Plank 3×60s · Burpees 3×12</li></ul>
+<p><b>Evening cardio:</b> Weeks 1–2 brisk walk 30 min. Weeks 3–4 alternate 1 min jog, 2 min walk. Can’t do pushups? Do them on your knees. Stop if you feel sharp pain or dizziness.</p></details>
+<details><summary>✨ Beauty guide</summary>
+<ul><li><b>Morning:</b> Face wash → moisturizer → sunscreen SPF 30+ (every day, even indoors). Brush, floss, comb hair.</li>
+<li><b>Night:</b> Face wash → moisturizer → lip balm. Brush and floss. Change your pillowcase weekly.</li>
+<li><b>2x a week:</b> Gentle exfoliate, then a simple mask (aloe gel or oatmeal + honey). Don’t over-scrub.</li>
+<li><b>Hair:</b> Wash 2–3 times a week, light oil massage once a week, comb gently.</li>
+<li><b>Grooming:</b> Trim nails weekly, tidy eyebrows and facial hair, clean ears, fresh clothes daily.</li>
+<li><b>Posture (2 min daily):</b> Stand against a wall, head and shoulders touching it, hold. Chin tucks x10. Good posture changes how you look the most.</li>
+<li><b>Glow rules:</b> 7+ hours of sleep, lots of water, don’t touch or pop pimples, smile more 😉</li></ul>
+<p>Take photos on day 1, 15 and 30 in the same light to see your progress.</p></details>
+<div class="card mut" style="margin-top:12px">
+<b style="color:var(--txt)">Rules</b><br>
+Drink 3L water · No sugary drinks or junk · Protein every meal · No phone 30 min before sleep · Take progress photos on day 1, 15, 30. Miss a quest = penalty: 20 extra squats. Rest or go light if you feel pain or dizzy.
+</div>
+<script>
+var Q=[
+["05:30","Wake up + 2 glasses of water","Out of bed in 5 min, no snooze","vit",20],
+["05:45","Morning beauty","Wash face, skincare, sunscreen, brush teeth, tongue","cha",20],
+["06:00","Workout (35 min)","3x12 pushups, squats, lunges, 45s plank, jumping jacks","str",50],
+["06:45","Shower + grooming","Hair care, fresh clothes","cha",15],
+["07:15","Protein breakfast","Eggs, oats or fruit. No junk","vit",20],
+["08:00","Study block 1 (3h)","Phone away, 50 min focus + 10 break","int",50],
+["11:15","Walk + stretch","10 min, posture check","vit",15],
+["13:00","Healthy lunch","Half plate veggies, protein, less rice","vit",20],
+["13:30","Power nap (20 min)","Set a timer. Not longer","vit",10],
+["14:00","Study block 2 (3h)","Hardest subject first","int",50],
+["17:30","Cardio walk or jog (30 min)","Fat burn zone","str",40],
+["19:30","Light dinner","Protein + veggies, stop eating after this","vit",20],
+["20:30","Review + plan tomorrow (1h)","Revise notes, list tomorrow's goals","int",30],
+["21:30","Night beauty","Cleanse, moisturizer, lip balm, hair, posture stretch","cha",20],
+["22:00","Sleep (7.5h)","Lights off, phone away","vit",20]
+];
+var K="sys_v1",S;
+function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}
+ if(!S)S={start:today(),done:{},notified:{}}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function dnum(){var a=S.start.split("-"),b=today().split("-");
+ var x=new Date(a[0],a[1]-1,a[2]),y=new Date(b[0],b[1]-1,b[2]);
+ return Math.round((y-x)/864e5)+1}
+function dateOf(n){var a=S.start.split("-");var d=new Date(a[0],a[1]-1,+a[2]+n-1);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function toast(m){var t=document.getElementById("toast");t.innerHTML=m;t.className="show";
+ try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+ setTimeout(function(){t.className=""},5000)}
+function notify(title,body){toast("<b>"+title+"</b><br>"+body);
+ try{if(window.Notification&&Notification.permission==="granted")new Notification(title,{body:body})}catch(e){}}
+function totals(){var xp=0,st={str:0,int:0,vit:0,cha:0};
+ for(var d in S.done){S.done[d].forEach(function(i){var q=Q[i];if(q){xp+=q[4];st[q[3]]+=q[4]}})}
+ for(var b in (S.bonus||{})){xp+=S.bonus[b];if(b.charAt(0)==="b")st.cha+=S.bonus[b];else st.str+=S.bonus[b]}return{xp:xp,st:st}}
+function render(){
+ var td=today(),dn=dnum(),done=S.done[td]||[],T=totals();
+ var lv=1+Math.floor(T.xp/300),into=T.xp%300;
+ var ranks=["E","D","C","B","A","S"];
+ document.getElementById("lvl").textContent=lv;
+ document.getElementById("rank").textContent=ranks[Math.min(5,Math.floor((lv-1)/4))]+"-Rank";
+ document.getElementById("xpb").style.width=(into/3)+"%";
+ document.getElementById("xpt").textContent=into+" / 300 XP · total "+T.xp;
+ ["str","int","vit","cha"].forEach(function(k){document.getElementById("s_"+k).textContent=Math.floor(T.st[k]/10)});
+ var cdn=Math.min(dn,30);
+ document.getElementById("dayt").textContent=dn>30?"Month complete! 🏆":"Day "+cdn+" / 30";
+ var strk=0;for(var n=cdn;n>=1;n--){var dd=S.done[dateOf(n)]||[];if(dd.length>=Q.length*0.7)strk++;else if(n!==cdn)break}
+ document.getElementById("strk").textContent="🔥 streak "+strk;
+ var h="";for(var n=1;n<=30;n++){var dd2=S.done[dateOf(n)]||[];h+='<i class="'+(dd2.length>=Q.length*0.7?"ok ":"")+(n===cdn?"cur":"")+'"></i>'}
+ document.getElementById("days").innerHTML=h;
+ var now=new Date(),nm=now.getHours()*60+now.getMinutes(),cur=-1;
+ Q.forEach(function(q,i){var p=q[0].split(":");if(+p[0]*60+ +p[1]<=nm)cur=i});
+ var out="";Q.forEach(function(q,i){var d=done.indexOf(i)>-1;
+  out+='<div class="q'+(d?" done":"")+(i===cur&&!d?" now":"")+'" data-i="'+i+'"><div class="time">'+q[0]+'</div><div class="t">'+q[1]+'<small>'+q[2]+'</small></div><div class="xp">+'+q[4]+'</div><div class="chk">'+(d?"✓":"")+'</div></div>'});
+ document.getElementById("list").innerHTML=out}
+document.getElementById("list").addEventListener("click",function(e){
+ var el=e.target.closest(".q");if(!el)return;var i=+el.dataset.i,td=today();
+ var a=S.done[td]||(S.done[td]=[]),p=a.indexOf(i);
+ if(p>-1)a.splice(p,1);else{a.push(i);var lb=totals().xp;toast("[SYSTEM] Quest complete. +"+Q[i][4]+" XP")}
+ save();render()});
+document.getElementById("nbtn").onclick=function(){
+ try{if(!window.Notification){toast("Notifications not supported here. In-app alerts still work.");return}
+  Notification.requestPermission().then(function(r){toast(r==="granted"?"[SYSTEM] Alerts enabled.":"Permission denied. In-app alerts still work.")})}catch(e){toast("Notifications blocked here. In-app alerts still work.")}};
+document.getElementById("rst").onclick=function(){
+ if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Tap again to confirm";var b=this;setTimeout(function(){b.dataset.s="";b.textContent="Restart"},3000);return}
+ S={start:today(),done:{},notified:{}};save();render();toast("[SYSTEM] New 30 day run started.")};
+function tick(){var n=new Date(),hm=("0"+n.getHours()).slice(-2)+":"+("0"+n.getMinutes()).slice(-2),td=today();
+ Q.forEach(function(q,i){var key=td+"_"+i;if(q[0]===hm&&!S.notified[key]){S.notified[key]=1;save();notify("[QUEST] "+q[0]+" – "+q[1],q[2]+" (+"+q[4]+" XP)")}});
+ render()}
+load();render();save();
+setTimeout(function(){toast("[SYSTEM] Daily Quest has arrived. Day "+Math.min(dnum(),30)+" – Arise.")},400);
+setInterval(tick,20000);
+var PK="sys_prog",P=[];
+try{P=JSON.parse(localStorage.getItem(PK))||[]}catch(e){P=[]}
+function rp(){var h="";P.forEach(function(p,i){var d=i>0&&p.w&&P[0].w?" ("+(p.w-P[0].w>0?"+":"")+(p.w-P[0].w).toFixed(1)+" kg)":"";h+="<div>Day "+p.d+": "+(p.w?p.w+" kg":"")+(p.c?" · waist "+p.c+" cm":"")+d+"</div>"});document.getElementById("pl").innerHTML=h||'<span class="mut">No entries yet.</span>'}
+document.getElementById("pb").onclick=function(){var w=parseFloat(document.getElementById("pw").value),c=parseFloat(document.getElementById("pc").value);if(!w&&!c){toast("Enter weight or waist first.");return}P.push({d:Math.min(dnum(),30),w:w||0,c:c||0});try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}document.getElementById("pw").value="";document.getElementById("pc").value="";rp();toast("[SYSTEM] Progress recorded.")};
+var EX=[["Pushups",["3×8","3×10","4×10","4×12"],"Hands under shoulders, body straight like a plank. Lower chest near the floor, push up. Knees down if too hard."],
+["Squats",["3×12","3×15","4×15","4×20"],"Feet shoulder-width. Sit hips back, knees over toes, thighs parallel, stand up tall."],
+["Lunges (each leg)",["3×10","3×12","4×12","4×14"],"Step forward, lower back knee near the floor, push back to start. Keep chest up."],
+["Plank",["3×30s","3×40s","3×50s","3×60s"],"Elbows under shoulders, body in a straight line, abs tight. Don’t let hips sag."],
+["Cardio blast",["3×30 jumping jacks","3×30s mountain climbers","3×8 burpees","3×12 burpees"],"Go fast for the set, then rest 45s. Breathe steadily."]];
+var BQ=[["AM · Wash face","Lukewarm water + gentle cleanser, 30 seconds, pat dry."],["AM · Moisturizer + sunscreen","Moisturizer first, then SPF 30+ on face and neck."],["AM · Teeth + hair","Brush 2 min, floss, comb or style hair."],["Posture drill","Back to a wall, head and shoulders touching, hold 2 min. Then 10 chin tucks."],["PM · Cleanse face","Remove sweat and dirt. Don’t scrub hard."],["PM · Moisturizer + lip balm","Thin layer on face, balm on lips."],["PM · Brush + floss","2 minutes, then no more food."],["PM · Mask or exfoliate (2x a week)","Aloe gel or oatmeal + honey for 10 min. Skip on other days."]];
+var TT=["Weakest Hunter","Awakened Hunter","Rising Hunter","Elite Hunter","Shadow Soldier","Shadow Monarch"];
+function rg(){var td=today(),w=Math.min(3,Math.floor((Math.min(dnum(),30)-1)/7));
+ S.ex=S.ex||{};S.bx=S.bx||{};S.bonus=S.bonus||{};
+ var ed=S.ex[td]||[],bd=S.bx[td]||[],lv=1+Math.floor(totals().xp/300);
+ document.getElementById("ttl").textContent="Title: "+TT[Math.min(5,Math.floor((lv-1)/2))];
+ var h='<div class="card"><b style="color:var(--acc2)">⚔ DUNGEON: HOME GATE</b><div class="mut" style="margin:4px 0 8px">Week '+(w+1)+' · rest 45s between sets · clear all = +60 XP '+(S.bonus["e"+td]?"✅":"")+'</div>';
+ EX.forEach(function(x,i){var d=ed.indexOf(i)>-1;h+='<div class="q'+(d?" done":"")+'" data-k="e" data-i="'+i+'"><div class="t">'+x[0]+' <b style="color:var(--acc2)">'+x[1][w]+'</b><small>'+x[2]+'</small></div><div class="chk">'+(d?"✓":"")+'</div></div>'});
+ document.getElementById("dg").innerHTML=h+'</div>';
+ h='<div class="card"><b style="color:var(--acc)">✨ BEAUTY QUEST</b><div class="mut" style="margin:4px 0 8px">Home routine, morning + night · clear all = +40 XP '+(S.bonus["b"+td]?"✅":"")+'</div>';
+ BQ.forEach(function(x,i){var d=bd.indexOf(i)>-1;h+='<div class="q'+(d?" done":"")+'" data-k="b" data-i="'+i+'"><div class="t">'+x[0]+'<small>'+x[1]+'</small></div><div class="chk">'+(d?"✓":"")+'</div></div>'});
+ document.getElementById("bq").innerHTML=h+'</div>'}
+var _r=render;render=function(){_r();rg()};
+document.addEventListener("click",function(e){var el=e.target.closest("[data-k]");if(!el)return;
+ var k=el.dataset.k,i=+el.dataset.i,td=today(),m=k==="e"?S.ex:S.bx,N=k==="e"?EX.length:BQ.length,xp=k==="e"?60:40;
+ var a=m[td]||(m[td]=[]),p=a.indexOf(i);if(p>-1)a.splice(p,1);else a.push(i);
+ var key=k+td;S.bonus=S.bonus||{};
+ if(a.length===N&&!S.bonus[key]){S.bonus[key]=xp;toast(k==="e"?"[DUNGEON CLEARED] +60 XP. ARISE.":"[BEAUTY QUEST CLEARED] +40 XP. CHA rising.")}
+ else if(a.length<N&&S.bonus[key])delete S.bonus[key];
+ save();render()});
+var TM=null,tl=0;
+function tshow(){var m=Math.floor(tl/60),s=tl%60;document.getElementById("tm").textContent=("0"+m).slice(-2)+":"+("0"+s).slice(-2)}
+function beep(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();setTimeout(function(){o.stop();c.close()},500)}catch(e){}}
+function tstart(s){clearInterval(TM);tl=s;tshow();if(!s)return;
+ TM=setInterval(function(){tl--;tshow();if(tl<=0){clearInterval(TM);beep();toast("[SYSTEM] Time’s up. Next set!")}},1000)}
+rp();rg();
+</script>
+</body>
+</html>
